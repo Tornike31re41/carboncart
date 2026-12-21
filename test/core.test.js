@@ -49,7 +49,8 @@ test("AI fallback is used only for unknown names, with a threshold", async () =>
   assert.equal(r[0].method, "keyword");
   assert.equal(r[1].id, "fish");
   assert.equal(r[1].method, "ai");
-  assert.equal(calls.at(-1).length, 2, "only the two unknown names go to the model");
+  assert.equal(r[2].method, "nonfood");
+  assert.equal(calls.at(-1).length, 1, "only the unknown food name goes to the model");
 });
 
 test("footprint, estimates and swaps", () => {
@@ -66,4 +67,20 @@ test("footprint, estimates and swaps", () => {
   assert.equal(s.swaps[0].from.id, "beef");
   assert.equal(s.swaps[0].to.id, "pulses");
   assert.ok(s.carKm > 200 && s.carKm < 230);
+});
+
+test("non-food items are never counted", async () => {
+  const { isNonFood, createMatcher } = await import("../src/match.js");
+  assert.ok(isNonFood("DISH SOAP"));
+  assert.ok(isNonFood("PAPER TOWELS 6PK"));
+  assert.ok(isNonFood("საპონი"));
+  assert.ok(!isNonFood("CHEDDAR CHEESE"));
+  assert.ok(!isNonFood("TORTILLA WRAPS"));
+  // The AI is never asked about a known non-food line.
+  let asked = [];
+  const m = createMatcher(async (texts) => { asked.push(...texts); return texts.map(() => new Float32Array([1, 0])); });
+  const [r] = await m.matchAll(["DISH SOAP"]);
+  assert.equal(r.id, null);
+  assert.equal(r.method, "nonfood");
+  assert.ok(!asked.includes("dish soap"));
 });
