@@ -5,6 +5,24 @@ import { CATEGORIES } from "./data.js";
 
 const LATIN = /[a-z]/;
 
+// Common non-food lines on grocery receipts. Matched before food keywords, so they are never counted.
+const NON_FOOD_EN = ["soap", "detergent", "dish", "shampoo", "conditioner", "toothpaste", "toothbrush", "toilet", "tissue",
+  "paper towel", "napkin", "bleach", "cleaner", "cleaning spray", "sponge", "foil", "cling wrap", "bag", "bags", "trash", "battery",
+  "batteries", "bulb", "diaper", "diapers", "wipes", "deodorant", "lotion", "razor", "pet food", "cat food", "dog food",
+  "litter", "candle", "lighter", "cigarette", "cigarettes", "magazine", "card", "laundry", "softener", "vitamin", "vitamins"];
+const NON_FOOD_KA = ["საპონ", "შამპუნ", "კბილის", "ტუალეტის", "ხელსახოც", "სარეცხ", "ჭურჭლის", "პარკი", "ელემენტ", "საფენ", "სიგარეტ"];
+// Short descriptions the AI compares against: if a line is closest to one of these, it is not food.
+const NON_FOOD_EXAMPLES = ["dish soap", "laundry detergent", "shampoo", "toilet paper", "paper towels", "cleaning spray",
+  "plastic bags", "batteries", "toothpaste", "pet food", "საპონი", "სარეცხი ფხვნილი", "ტუალეტის ქაღალდი"];
+
+/** True if the line is a household or other non-food product. */
+export function isNonFood(text) {
+  const lower = " " + text.toLowerCase().normalize("NFKC") + " ";
+  const toks = tokens(text);
+  if (NON_FOOD_KA.some((k) => lower.includes(k))) return true;
+  return NON_FOOD_EN.some((k) => (k.includes(" ") ? lower.includes(" " + k) : toks.includes(k)));
+}
+
 function tokens(text) {
   return text.toLowerCase().normalize("NFKC").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
@@ -51,12 +69,17 @@ export function createMatcher(embed, { threshold = 0.42 } = {}) {
         owners.push(c.id);
       }
     }
+    for (const t of NON_FOOD_EXAMPLES) {
+      texts.push(t);
+      owners.push(null);
+    }
     const vecs = await embed(texts);
     catVecs = vecs.map((v, i) => ({ id: owners[i], v }));
   }
 
   async function matchAll(names) {
     const out = names.map((n) => {
+      if (isNonFood(n)) return { id: null, method: "nonfood", confidence: 1 };
       const k = keywordMatch(n);
       return k ? { id: k.id, method: "keyword", confidence: 1 } : null;
     });
@@ -70,7 +93,9 @@ export function createMatcher(embed, { threshold = 0.42 } = {}) {
           const s = cosine(vecs[j], cv.v);
           if (s > best.s) best = { id: cv.id, s };
         }
-        out[idx] = best.s >= threshold
+        out[idx] = best.id === null && best.s >= threshold
+          ? { id: null, method: "nonfood", confidence: best.s }
+          : best.s >= threshold
           ? { id: best.id, method: "ai", confidence: best.s }
           : { id: null, method: "none", confidence: best.s };
       });
