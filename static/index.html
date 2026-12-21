@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CarbonCart: the carbon footprint of your groceries</title>
+    <meta name="description" content="Snap a grocery receipt and see its carbon footprint, with lower-carbon swaps. Runs privately in your browser." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header id="hero">
+      <div class="brand">
+        <img src="icon.svg" alt="" width="44" height="44" />
+        <span>CarbonCart</span>
+      </div>
+      <h1>What's the carbon footprint of your groceries?</h1>
+      <p class="lead">Snap a receipt. CarbonCart reads it, works out each item's climate impact, and shows the easiest swaps. Your receipt never leaves your phone.</p>
+      <div class="actions">
+        <label class="btn primary">
+          <input id="file" type="file" accept="image/*" capture="environment" hidden />
+          📷 Scan a receipt
+        </label>
+        <button class="btn" type="button" data-sample="samples/receipt-en.png">Try a sample receipt</button>
+        <button class="btn" type="button" data-sample="samples/receipt-ka.png">ქართული ქვითარი</button>
+      </div>
+    </header>
+
+    <main>
+      <div id="status" hidden>
+        <p id="status-text"></p>
+        <progress id="bar" max="1" value="0" hidden></progress>
+      </div>
+
+      <section id="results" hidden>
+        <div class="grid">
+          <div class="card total">
+            <p class="label">This shop's footprint</p>
+            <p class="big"><span id="total">0</span> <span class="unit">kg CO₂e</span></p>
+            <p id="car" class="muted"></p>
+          </div>
+
+          <div class="card" id="swaps-card">
+            <p class="label">Easiest swaps</p>
+            <ul id="swaps" class="swaps"></ul>
+          </div>
+
+          <div class="card">
+            <p class="label">Where it comes from</p>
+            <div id="groups"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <p class="label">Items <span class="muted">(fix any mistakes, everything updates)</span></p>
+            <button id="add" class="btn small" type="button">+ Add item</button>
+          </div>
+          <div id="items"></div>
+          <ul id="notes" class="notes"></ul>
+        </div>
+
+        <div class="side">
+          <div id="preview-wrap" class="card" hidden>
+            <p class="label">Your receipt</p>
+            <img id="preview" alt="Receipt photo" />
+          </div>
+          <details class="card">
+            <summary>What the reader saw</summary>
+            <pre id="ocr-text"></pre>
+          </details>
+        </div>
+      </section>
+
+      <section class="card about">
+        <h2>How it works</h2>
+        <ol>
+          <li><b>Reads the receipt</b> with Tesseract OCR (English and Georgian), right in your browser.</li>
+          <li><b>Recognises each food</b> with keywords for common receipt abbreviations, then an on-device multilingual AI model for anything else.</li>
+          <li><b>Calculates the footprint</b> using emissions per kilogram from the largest study of food's environmental impact: <a id="source" target="_blank" rel="noopener"></a>. These are global averages across the whole supply chain, so treat the result as an estimate.</li>
+        </ol>
+        <p class="muted">Nothing is uploaded: the text reader and AI model are downloaded once, then run on your device. Car comparison: the US EPA estimates an average passenger car emits about 404 g of CO₂ per mile.</p>
+      </section>
+    </main>
+
+    <footer class="muted">CarbonCart · open source · built for GenHacks 2026</footer>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
