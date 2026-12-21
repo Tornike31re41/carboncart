@@ -1,0 +1,21 @@
+{
+  "name": "carboncart",
+  "version": "0.1.0",
+  "description": "Snap a grocery receipt and see its carbon footprint, privately in the browser.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@huggingface/transformers": "^4.2.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/kat": "^1.0.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
+  },
+  "private": true,
+  "type": "module"
+}
