@@ -35,3 +35,12 @@ await build({
   chunkNames: "chunks/[name]-[hash]",
   logLevel: "info",
 });
+
+// Cache-busting: tag app.js and style.css with a hash of their contents, so browsers
+// always pick up a new version right after a deploy (lazy chunks are already hashed).
+const { createHash } = await import("node:crypto");
+const { readFileSync, writeFileSync } = await import("node:fs");
+const tag = (f) => createHash("sha256").update(readFileSync(`dist/${f}`)).digest("hex").slice(0, 10);
+let html = readFileSync("dist/index.html", "utf8");
+html = html.replace('src="app.js"', `src="app.js?v=${tag("app.js")}"`).replace('href="style.css"', `href="style.css?v=${tag("style.css")}"`);
+writeFileSync("dist/index.html", html);
